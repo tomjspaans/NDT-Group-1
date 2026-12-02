@@ -4,7 +4,29 @@ from matplotlib.colors import LinearSegmentedColormap
 
 # Automatically points to ...\NDT-Group-1\DIC regardless of terminal directory
 CODE_DIR = Path(__file__).resolve().parent        # ...\NDT-Group-1\DIC\code
-DIC_DIR = CODE_DIR.parent
+DIC_DIR  = CODE_DIR.parent   
+TOM_ANDY_DIR = DIC_DIR / 'Tom_Andy'              # ...\NDT-Group-1\DIC\Tom_Andy
+DEFNE_GIORGIA_DIR = DIC_DIR / 'Defne_Giorgia'            # ...\NDT-Group-1\DIC\Defne_Giorgio
+DATA_1_DIR = TOM_ANDY_DIR / 'test_data'
+FIG_1_DIR  = TOM_ANDY_DIR / 'figures'
+DATA_2_DIR = DEFNE_GIORGIA_DIR / 'test_data'
+FIG_2_DIR  = DEFNE_GIORGIA_DIR / 'figures'
+
+# Dataset registry linking each pair's data folder, figure output folder, and SG values [ue]
+DATASETS = {
+    "Tom_Andy": {
+        "data_dir": DATA_1_DIR,
+        "fig_dir":  FIG_1_DIR,
+        "sg_up":    np.array([0, 248, 470, 721, 990], dtype=float),
+        "sg_btm":   np.array([0, 324, 618, 944, 1293], dtype=float),
+    },
+    "Defne_Giorgia": {
+        "data_dir": DATA_2_DIR,
+        "fig_dir":  FIG_2_DIR,
+        "sg_up":    np.array([0, 0, 0, 0, 0], dtype=float),   # <-- Replace with Defne & Giorgia SG UP [ue]
+        "sg_btm":   np.array([0, 0, 0, 0, 0], dtype=float),   # <-- Replace with Defne & Giorgia SG BTM [ue]
+    },
+}
 
 # Specimen & Strain Gauge Physical Dimensions [cm]
 SPECIMEN_LENGTH_CM = 33.0

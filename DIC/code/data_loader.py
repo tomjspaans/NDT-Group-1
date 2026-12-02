@@ -1,17 +1,17 @@
 import numpy as np
 import scipy.io as sio
 from PIL import Image
-import DIC.code.config as config
+import config
 
 
-def load_dic_dataset():
-    """Loads grid coordinates, strain matrices, and reference image from DIC_DIR."""
-    pi = np.loadtxt(config.DIC_DIR / 'pi_00.txt')  # (8, 62) y-coordinates
-    pj = np.loadtxt(config.DIC_DIR / 'pj_00.txt')  # (8, 62) x-coordinates
+def load_dic_dataset(data_dir):
+    """Loads grid coordinates, strain matrices, and reference image from data_dir."""
+    pi = np.loadtxt(data_dir / 'pi_00.txt')  # (8, 62) y-coordinates
+    pj = np.loadtxt(data_dir / 'pj_00.txt')  # (8, 62) x-coordinates
 
-    strain_x_all = sio.loadmat(config.DIC_DIR / 'test_strain_x_all.mat')['strain_x_all']
-    strain_y_all = sio.loadmat(config.DIC_DIR / 'test_strain_y_all.mat')['strain_y_all']
-    ref_img = np.array(Image.open(config.DIC_DIR / 'reference_image.tif'))
+    strain_x_all = sio.loadmat(data_dir / 'test_strain_x_all.mat')['strain_x_all']
+    strain_y_all = sio.loadmat(data_dir / 'test_strain_y_all.mat')['strain_y_all']
+    ref_img = np.array(Image.open(data_dir / 'reference_image.bmp'))
 
     return pi, pj, strain_x_all, strain_y_all, ref_img
 
