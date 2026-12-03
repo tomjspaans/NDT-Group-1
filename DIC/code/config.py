@@ -23,8 +23,8 @@ DATASETS = {
     "Defne_Giorgia": {
         "data_dir": DATA_2_DIR,
         "fig_dir":  FIG_2_DIR,
-        "sg_up":    np.array([0, 0, 0, 0, 0], dtype=float),   # <-- Replace with Defne & Giorgia SG UP [ue]
-        "sg_btm":   np.array([0, 0, 0, 0, 0], dtype=float),   # <-- Replace with Defne & Giorgia SG BTM [ue]
+        "sg_up":    np.array([-140, 229, 499, 730, 1018], dtype=float),
+        "sg_btm":   np.array([-179, 332, 655, 956, 1330], dtype=float),
     },
 }
 
