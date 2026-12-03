@@ -28,6 +28,9 @@ DATASETS = {
     },
 }
 
+# Material Poisson's Ratio [-] for out-of-plane bias correction (0.33 for Al, 0.30 for Steel)
+POISSON_RATIO = 0.33
+
 # Specimen & Strain Gauge Physical Dimensions [cm]
 SPECIMEN_LENGTH_CM = 33.0
 SPECIMEN_WIDTH_CM = 5.0
