@@ -140,8 +140,8 @@ def run_pipeline(dataset_name):
     print_summary_table(results, sg_up, sg_btm, sg_avg, dataset_name)
     plot_all_methods_comparison(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
     plot_transverse_comparison(results, fig_dir=fig_dir, dataset_name=dataset_name)
-    plot_combined_oop_corrected_comparison(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
-    plot_vsg_sensitivity(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
+    # plot_combined_oop_corrected_comparison(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
+    # plot_vsg_sensitivity(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
 
 
 if __name__ == '__main__':
