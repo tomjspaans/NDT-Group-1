@@ -4,35 +4,35 @@ from matplotlib.ticker import ScalarFormatter
 import config
 
 
-def save_level_comparison_map(level_idx, ref_img, grid_x, grid_y,
-                              interp_linear, interp_nurbs, gauge_box,
-                              fig_dir, dataset_name="", trim_bounds=None):
-    """Saves a 3-panel figure (Linear, NURBS, and Difference) into fig_dir."""
-    fig, axes = plt.subplots(3, 1, figsize=(12, 10), sharex=True, sharey=True)
+def save_level_comparison_map(level_idx, ref_img,
+                              grid_x_exx, grid_y_exx, interp_exx_linear,
+                              grid_x_eyy, grid_y_eyy, interp_eyy_linear,
+                              gauge_box, fig_dir, dataset_name="", trim_bounds=None):
+    """Saves a 2-panel figure showing Bilinear-interpolated exx and eyy into fig_dir."""
+    fig, axes = plt.subplots(2, 1, figsize=(12, 8), sharex=True, sharey=True)
 
     formatter = ScalarFormatter(useMathText=True)
     formatter.set_powerlimits((-3, -3))
-    ticks_x = np.linspace(config.VMIN_EXX, config.VMAX_EXX, 11)
 
+    ticks_x = np.linspace(config.VMIN_EXX, config.VMAX_EXX, 11)
+    vmin_y = getattr(config, 'VMIN_EYY', -0.001)
+    vmax_y = getattr(config, 'VMAX_EYY',  0.001)
+    ticks_y = np.linspace(vmin_y, vmax_y, 11)
+
+    # Panel 1: Longitudinal Strain (exx) - Bilinear
     axes[0].imshow(ref_img, cmap='gray')
-    im0 = axes[0].pcolormesh(grid_x, grid_y, interp_linear, cmap=config.PARULA_CMAP,
+    im0 = axes[0].pcolormesh(grid_x_exx, grid_y_exx, interp_exx_linear, cmap=config.PARULA_CMAP,
                              vmin=config.VMIN_EXX, vmax=config.VMAX_EXX, alpha=0.65, shading='auto')
     plt.colorbar(im0, ax=axes[0], format=formatter, ticks=ticks_x, label=r'$\varepsilon_{xx}$ [-]')
     axes[0].set_title(rf'[{dataset_name}] Level {level_idx} - Bilinear Interpolation ($\varepsilon_{{xx}}$)')
 
+    # Panel 2: Transverse Strain (eyy) - Bilinear
     axes[1].imshow(ref_img, cmap='gray')
-    im1 = axes[1].pcolormesh(grid_x, grid_y, interp_nurbs, cmap=config.PARULA_CMAP,
-                             vmin=config.VMIN_EXX, vmax=config.VMAX_EXX, alpha=0.65, shading='auto')
-    plt.colorbar(im1, ax=axes[1], format=formatter, ticks=ticks_x, label=r'$\varepsilon_{xx}$ [-]')
-    axes[1].set_title(rf'[{dataset_name}] Level {level_idx} - NURBS / Cubic B-Spline Interpolation ($\varepsilon_{{xx}}$)')
-
-    diff_map = (interp_nurbs - interp_linear) * 1e6
-    axes[2].imshow(ref_img, cmap='gray')
-    im2 = axes[2].pcolormesh(grid_x, grid_y, diff_map, cmap='coolwarm',
-                             vmin=-200, vmax=200, alpha=0.75, shading='auto')
-    plt.colorbar(im2, ax=axes[2], label=r'$\Delta \varepsilon_{xx}$ [$\mu\varepsilon$]')
-    axes[2].set_title(rf'[{dataset_name}] Level {level_idx} - Difference (NURBS minus Linear) [$\mu\varepsilon$]')
-    axes[2].set_xlabel('x [pixels]')
+    im1 = axes[1].pcolormesh(grid_x_eyy, grid_y_eyy, interp_eyy_linear, cmap=config.PARULA_CMAP,
+                             vmin=vmin_y, vmax=vmax_y, alpha=0.65, shading='auto')
+    plt.colorbar(im1, ax=axes[1], format=formatter, ticks=ticks_y, label=r'$\varepsilon_{yy}$ [-]')
+    axes[1].set_title(rf'[{dataset_name}] Level {level_idx} - Bilinear Interpolation ($\varepsilon_{{yy}}$)')
+    axes[1].set_xlabel('x [pixels]')
 
     for ax in axes:
         # Solid white box: local SG footprint
@@ -42,30 +42,22 @@ def save_level_comparison_map(level_idx, ref_img, grid_x, grid_y,
                              edgecolor='white', facecolor='none', linewidth=1.5)
         ax.add_patch(rect)
 
-        # Commented out: Whole SG column dashed lines
-        # ax.axvline(gauge_box[0], color='white', linestyle='--', linewidth=0.9, alpha=0.7)
-        # ax.axvline(gauge_box[1], color='white', linestyle='--', linewidth=0.9, alpha=0.7)
-
-        # Commented out: 10-column trimmed interior ROI boundaries
-        # if trim_bounds is not None:
-        #     ax.axvline(trim_bounds[0], color='yellow', linestyle=':', linewidth=1.3, alpha=0.9)
-        #     ax.axvline(trim_bounds[1], color='yellow', linestyle=':', linewidth=1.3, alpha=0.9)
-
         ax.set_ylabel('y [pixels]')
         ax.set_ylim(1300, 600)
 
     plt.tight_layout()
-    plt.savefig(fig_dir / f'DIC_Linear_vs_NURBS_Level_{level_idx}.png', dpi=200)
+    plt.savefig(fig_dir / f'DIC_Linear_exx_eyy_Level_{level_idx}.png', dpi=200)
     plt.close(fig)
 
+
 def plot_transverse_comparison(results, fig_dir, dataset_name=""):
-    """Plots Transverse Strain (eyy) for Full Grid (Linear)."""
+    """Plots Transverse Strain (eyy) for SG Box (Linear)."""
     levels = np.arange(1, len(results['eyy_sg_linear']) + 1)
     fig, ax = plt.subplots(figsize=(10.5, 6.2))
 
-    # Full-grid transverse DIC curve (Linear)
+    # SG box transverse DIC curve (Linear)
     ax.plot(levels, results['eyy_sg_linear'], 'o-', linewidth=2.2, markersize=7, color='tab:blue',
-            label=r'2D DIC $\varepsilon_{yy}$ (Full Grid - Linear) [$\mu\varepsilon$]')
+            label=r'2D DIC $\varepsilon_{yy}$ (SG Box - Linear) [$\mu\varepsilon$]')
 
     # Zero-strain reference line
     ax.axhline(0, color='black', linestyle='-', linewidth=0.8, alpha=0.5)
@@ -79,30 +71,35 @@ def plot_transverse_comparison(results, fig_dir, dataset_name=""):
     ax.set_xticklabels([f'Test {i}' for i in levels])
     ax.set_xlabel('Load Step / Captured Image')
     ax.set_ylabel(r'Transverse Strain $\varepsilon_{yy}$ [$\mu\varepsilon$]')
-    ax.set_title(f'[{dataset_name}] 2D DIC Transverse Strain $\\varepsilon_{{yy}}$ (Full Grid - Linear)')
+    ax.set_title(f'[{dataset_name}] 2D DIC Transverse Strain $\\varepsilon_{{yy}}$ (SG Box - Linear)')
     ax.grid(True, linestyle=':', alpha=0.7)
     ax.legend(loc='best', fontsize=9)
     plt.tight_layout()
 
-    out_path = fig_dir / 'DIC_Transverse_eyy_FullGrid_Linear.png'
+    out_path = fig_dir / 'DIC_Transverse_eyy_SG_Box_Linear.png'
     plt.savefig(out_path, dpi=200)
     print(f"[{dataset_name}] Saved transverse strain graph to: {out_path}")
     plt.show()
 
 
 def plot_combined_oop_corrected_comparison(results, sg_up, sg_btm, sg_avg, fig_dir, dataset_name=""):
-    """Plots Out-of-Plane Corrected Full Grid (Linear) Strain vs. Uncorrected DIC and Strain Gauges."""
-    levels = np.arange(1, len(results['corr_full_linear']) + 1)
+    """Plots Out-of-Plane Corrected SG Box (Linear) Strain vs. Uncorrected DIC and Strain Gauges."""
+    # levels = np.arange(1, len(results['corr_full_linear']) + 1)
+    levels = np.arange(1, len(results['corr_sg_linear']) + 1)
     nu = config.POISSON_RATIO
     fig, ax = plt.subplots(figsize=(10.5, 6.2))
 
-    # Uncorrected Full Grid Linear DIC
-    ax.plot(levels, results['sg_linear'],      'x--', linewidth=1.8, markersize=6, color='tab:red',
-            label=r'Uncorrected 2D DIC $\varepsilon_{xx}$ (Full Grid - Linear) [$\mu\varepsilon$]')
+    # Commented out: Full Grid Linear DIC curves
+    # ax.plot(levels, results['full_linear'],      'x--', linewidth=1.8, markersize=6, color='tab:red',
+    #         label=r'Uncorrected 2D DIC $\varepsilon_{xx}$ (Full Grid - Linear) [$\mu\varepsilon$]')
+    # ax.plot(levels, results['corr_full_linear'], 'D-',  linewidth=2.4, markersize=7, color='tab:blue',
+    #         label=rf'Corrected $(\varepsilon_{{xx}} - \varepsilon_{{yy}})/(1+\nu)$ (Full Grid - Linear, $\nu={nu}$) [$\mu\varepsilon$]')
 
-    # Out-of-Plane Corrected Full Grid Linear DIC
+    # Active: Local SG Box Linear DIC curves
+    ax.plot(levels, results['sg_linear'],      'x--', linewidth=1.8, markersize=6, color='tab:red',
+            label=r'Uncorrected 2D DIC $\varepsilon_{xx}$ (SG Box - Linear) [$\mu\varepsilon$]')
     ax.plot(levels, results['corr_sg_linear'], 'D-',  linewidth=2.4, markersize=7, color='tab:blue',
-            label=rf'Corrected $(\varepsilon_{{xx}} - \varepsilon_{{yy}})/(1+\nu)$ (SG - Linear, $\nu={nu}$) [$\mu\varepsilon$]')
+            label=rf'Corrected $(\varepsilon_{{xx}} - \varepsilon_{{yy}})/(1+\nu)$ (SG Box - Linear, $\nu={nu}$) [$\mu\varepsilon$]')
 
     # Physical Strain Gauge curves
     ax.plot(levels, sg_up,                       's--', linewidth=1.8, markersize=6, color='tab:orange',
@@ -122,12 +119,13 @@ def plot_combined_oop_corrected_comparison(results, sg_up, sg_btm, sg_avg, fig_d
     ax.set_xticklabels([f'Test {i}' for i in levels])
     ax.set_xlabel('Load Step / Captured Image')
     ax.set_ylabel(r'Longitudinal Strain $\varepsilon_{xx}$ [$\mu\varepsilon$]')
-    ax.set_title(f'[{dataset_name}] Out-of-Plane Corrected Full Grid (Linear) vs. Strain Gauges')
+    ax.set_title(f'[{dataset_name}] Out-of-Plane Corrected SG Box (Linear) vs. Strain Gauges')
     ax.grid(True, linestyle=':', alpha=0.7)
     ax.legend(loc='upper left', fontsize=8.5, ncol=2)
     plt.tight_layout()
 
-    out_path = fig_dir / 'DIC_Combined_OOP_Corrected_FullGrid_Linear.png'
+    # out_path = fig_dir / 'DIC_Combined_OOP_Corrected_FullGrid_Linear.png'
+    out_path = fig_dir / 'DIC_Combined_OOP_Corrected_SGBox_Linear.png'
     plt.savefig(out_path, dpi=200)
     print(f"[{dataset_name}] Saved out-of-plane corrected comparison graph to: {out_path}")
     plt.show()
@@ -139,7 +137,7 @@ def plot_all_methods_comparison(results, sg_up, sg_btm, sg_avg, fig_dir, dataset
 
     # 1. Local SG-box DIC curves
     ax.plot(levels, results['sg_linear'],   'o-',  linewidth=2.0, markersize=6, color='tab:blue',   label=r'2D DIC (SG Box) - Linear [$\mu\varepsilon$]')
-    ax.plot(levels, results['sg_nurbs'],    'd--', linewidth=2.0, markersize=6, color='tab:purple', label=r'2D DIC (SG Box) - NURBS [$\mu\varepsilon$]')
+    # ax.plot(levels, results['sg_nurbs'],    'd--', linewidth=2.0, markersize=6, color='tab:purple', label=r'2D DIC (SG Box) - NURBS [$\mu\varepsilon$]')
 
     # 2. Commented out: Whole SG-column DIC curve
     # ax.plot(levels, results['col_linear'],  'v-',  linewidth=2.0, markersize=7, color='tab:cyan',   label=r'2D DIC (Whole SG Col) - Linear [$\mu\varepsilon$]')
@@ -169,7 +167,7 @@ def plot_all_methods_comparison(results, sg_up, sg_btm, sg_avg, fig_dir, dataset
     ax.set_xticklabels([f'Test {i}' for i in levels])
     ax.set_xlabel('Load Step / Captured Image')
     ax.set_ylabel(r'Longitudinal Strain $\varepsilon_{xx}$ [$\mu\varepsilon$]')
-    ax.set_title(f'[{dataset_name}] 2D DIC (SG Box vs. Full Grid; Linear vs. NURBS) vs. Strain Gauges')
+    ax.set_title(f'[{dataset_name}] 2D DIC (SG Box; Linear) vs. Strain Gauges')
     ax.grid(True, linestyle=':', alpha=0.7)
     ax.legend(loc='upper left', fontsize=8.5, ncol=2)
     plt.tight_layout()
@@ -225,4 +223,50 @@ def plot_vsg_sensitivity(results, sg_up, sg_btm, sg_avg, fig_dir, dataset_name="
     out_path = fig_dir / 'DIC_VSG_Sensitivity.png'
     plt.savefig(out_path, dpi=200)
     print(f"[{dataset_name}] Saved VSG sensitivity plot to: {out_path}")
+    plt.close(fig)
+
+
+def plot_vsg_sensitivity_eyy(results, fig_dir, dataset_name=""):
+    """Plots a Virtual Strain Gauge (VSG) window-size sensitivity study for transverse strain (eyy)."""
+    vsg_history = results['vsg_eyy']
+    scales = sorted(vsg_history.keys())
+    levels = np.arange(1, len(vsg_history[scales[0]]) + 1)
+
+    base_w_cm = 2.0 * config.GAUGE_HALF_WIDTH_X_CM
+    base_h_cm = 2.0 * config.GAUGE_HALF_WIDTH_Y_CM
+
+    fig, ax = plt.subplots(figsize=(10.5, 6.2))
+    cmap = plt.get_cmap('viridis')
+
+    for idx, s in enumerate(scales):
+        color = cmap(idx / max(1, len(scales) - 1))
+        w_cm = base_w_cm * s
+        h_cm = base_h_cm * s
+        is_nominal = np.isclose(s, 1.0)
+
+        ax.plot(
+            levels, vsg_history[s],
+            marker='o',
+            linestyle='-' if is_nominal else '--',
+            linewidth=2.4 if is_nominal else 1.7,
+            markersize=6,
+            color=color,
+            label=rf'VSG {s:.1f}$\times$ ({w_cm:.1f}$\times${h_cm:.1f} cm) [$\mu\varepsilon$]'
+        )
+
+    # Zero-strain reference line
+    ax.axhline(0, color='black', linestyle='-', linewidth=0.8, alpha=0.5)
+
+    ax.set_xticks(levels)
+    ax.set_xticklabels([f'Test {i}' for i in levels])
+    ax.set_xlabel('Load Step / Captured Image')
+    ax.set_ylabel(r'Transverse Strain $\varepsilon_{yy}$ [$\mu\varepsilon$]')
+    ax.set_title(f'[{dataset_name}] Transverse Strain $\\varepsilon_{{yy}}$ Virtual Strain Gauge (VSG) Sensitivity')
+    ax.grid(True, linestyle=':', alpha=0.7)
+    ax.legend(loc='best', fontsize=8.5, ncol=2)
+    plt.tight_layout()
+
+    out_path = fig_dir / 'DIC_VSG_Sensitivity_eyy.png'
+    plt.savefig(out_path, dpi=200)
+    print(f"[{dataset_name}] Saved transverse VSG sensitivity plot to: {out_path}")
     plt.close(fig)
