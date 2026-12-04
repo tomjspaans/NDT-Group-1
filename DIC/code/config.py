@@ -11,7 +11,8 @@ DATA_1_DIR = TOM_ANDY_DIR / 'test_data'
 FIG_1_DIR  = TOM_ANDY_DIR / 'figures'
 DATA_2_DIR = DEFNE_GIORGIA_DIR / 'test_data'
 FIG_2_DIR  = DEFNE_GIORGIA_DIR / 'figures'
-
+_dg_up_raw  = np.array([-140, 229, 499, 730, 1018], dtype=float)
+_dg_btm_raw = np.array([-179, 332, 655, 956, 1330], dtype=float)
 # Dataset registry linking each pair's data folder, figure output folder, and SG values [ue]
 DATASETS = {
     "Tom_Andy": {
@@ -23,8 +24,8 @@ DATASETS = {
     "Defne_Giorgia": {
         "data_dir": DATA_2_DIR,
         "fig_dir":  FIG_2_DIR,
-        "sg_up":    np.array([-140, 229, 499, 730, 1018], dtype=float),
-        "sg_btm":   np.array([-179, 332, 655, 956, 1330], dtype=float),
+        "sg_up":    _dg_up_raw - _dg_up_raw[0],    # [0, 369, 639, 870, 1158] ue
+        "sg_btm":   _dg_btm_raw - _dg_btm_raw[0],  # [0, 511, 834, 1135, 1509] ue
     },
 }
 
