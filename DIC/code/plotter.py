@@ -1,4 +1,6 @@
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import ScalarFormatter
 import config
@@ -79,7 +81,7 @@ def plot_transverse_comparison(results, fig_dir, dataset_name=""):
     out_path = fig_dir / 'DIC_Transverse_eyy_SG_Box_Linear.png'
     plt.savefig(out_path, dpi=200)
     print(f"[{dataset_name}] Saved transverse strain graph to: {out_path}")
-    plt.show()
+
 
 
 def plot_combined_oop_corrected_comparison(results, sg_up, sg_btm, sg_avg, fig_dir, dataset_name=""):
@@ -128,7 +130,7 @@ def plot_combined_oop_corrected_comparison(results, sg_up, sg_btm, sg_avg, fig_d
     out_path = fig_dir / 'DIC_Combined_OOP_Corrected_SGBox_Linear.png'
     plt.savefig(out_path, dpi=200)
     print(f"[{dataset_name}] Saved out-of-plane corrected comparison graph to: {out_path}")
-    plt.show()
+
     
 def plot_all_methods_comparison(results, sg_up, sg_btm, sg_avg, fig_dir, dataset_name=""):
     """Plots Local SG-Box DIC, Full-Grid DIC, and Strain Gauges."""
@@ -175,7 +177,7 @@ def plot_all_methods_comparison(results, sg_up, sg_btm, sg_avg, fig_dir, dataset
     out_path = fig_dir / 'DIC_All_Methods_Comparison.png'
     plt.savefig(out_path, dpi=200)
     print(f"[{dataset_name}] Saved combined comparison graph to: {out_path}")
-    plt.show()
+  
 
 def plot_vsg_sensitivity(results, sg_up, sg_btm, sg_avg, fig_dir, dataset_name=""):
     """Plots a dedicated Virtual Strain Gauge (VSG) window-size sensitivity study."""

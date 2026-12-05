@@ -197,4 +197,4 @@ def run_pipeline(dataset_name):
 
 if __name__ == '__main__':
     run_pipeline("Tom_Andy")
-    # run_pipeline("Defne_Giorgia")
+    run_pipeline("Defne_Giorgia")
