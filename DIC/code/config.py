@@ -34,10 +34,10 @@ POISSON_RATIO = 0.33
 # Specimen & Strain Gauge Physical Dimensions [cm]
 SPECIMEN_LENGTH_CM = 33.0
 SPECIMEN_WIDTH_CM = 5.0
-GAUGE_CENTER_X_CM = 17.5      # ~1304 px (aligned longitudinally with SG)
+GAUGE_CENTER_X_CM = 17.0      # ~1304 px (aligned longitudinally with SG)
 GAUGE_CENTER_Y_CM = 2.5       # ~888.6 px (clear of gauge carrier & wires)
-GAUGE_HALF_WIDTH_X_CM = 1.0   # 2.0 cm total width (~148 px -> averages ~4 horizontal cells)
-GAUGE_HALF_WIDTH_Y_CM = 2.5  # 0.9 cm total height (~44 px -> stays inside upper speckle)
+GAUGE_HALF_WIDTH_X_CM = 0.6  # 2.0 cm total width (~148 px -> averages ~4 horizontal cells)
+GAUGE_HALF_WIDTH_Y_CM = 2.2  # 0.9 cm total height (~44 px -> stays inside upper speckle)
 
 # Visualization Colorbar Limits
 VMIN_EXX = 0.0

@@ -4,6 +4,7 @@ from PIL import Image
 import config
 
 
+
 def load_dic_dataset(data_dir):
     """Loads grid coordinates, strain matrices, and reference image from data_dir."""
     pi = np.loadtxt(data_dir / 'pi_00.txt')  # (8, 62) y-coordinates

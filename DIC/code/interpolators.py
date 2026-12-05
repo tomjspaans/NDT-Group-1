@@ -3,7 +3,6 @@ from scipy.interpolate import griddata, RectBivariateSpline
 
 
 def interpolate_bilinear(x_grid, y_grid, values_2d, query_x_2d, query_y_2d):
-    """Performs 2D bilinear interpolation over valid (non-NaN) grid nodes."""
     valid = np.isfinite(values_2d)
     return griddata(
         points=np.column_stack((x_grid[valid], y_grid[valid])),
