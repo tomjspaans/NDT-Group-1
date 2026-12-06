@@ -219,6 +219,26 @@ ax[2].set_xlabel("time since start of recording [s]  /  clock time")
 fig.tight_layout()
 fig.savefig(OUT_FOLDER / "fig1_time_series.png")
 
+# Separate figures, one per sensor, for the report template ---------------------
+LABEL_Y = {"FBG_T": (0.03, "bottom"), "FBG_B1": (0.97, "top")}   # where event labels go
+for name in SENSORS:
+    fig_s, a = plt.subplots(figsize=(10, 3.6))
+    a.plot(t, data[name], color=COLORS[name])
+    a.set_ylabel(f"λpeak {name} [nm]")
+    nm_axis(a)
+    a.set_title(f"{name}   (grey bands = averaging windows, labels = set-point °C)",
+                loc="left", fontsize=10, color="#333333", pad=14)
+    mark_windows_and_events(a)
+    y, va = LABEL_Y[name]
+    for te, txt in EVENTS:
+        a.annotate(f"{txt}\n{clock(te)}", (te, y), xycoords=("data", "axes fraction"),
+                   xytext=(4, 0), textcoords="offset points", fontsize=8,
+                   color="#555555", va=va)
+    a.xaxis.set_major_formatter(CLOCK_TICKS)
+    a.set_xlabel("time since start of recording [s]  /  clock time")
+    fig_s.tight_layout()
+    fig_s.savefig(OUT_FOLDER / f"fig1_{name}_time.png")
+
 
 # %% 4. TABLE 1 – PLATEAU VALUES ------------------------------------------------
 def temperature(s, source=TEMP_SOURCE):
