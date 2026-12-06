@@ -9,9 +9,9 @@ What this script does
  3. Fig. 1  – λ of every grating versus time, with the plateau windows shaded.
  4. Table 1 – mean λpeak of FBG_T and FBG_B1 in every plateau window,
               plus the heating-minus-cooling difference (hysteresis).
- 5. Fig. 2  – λpeak versus temperature, plus a linear fit on FBG_T
+  5. Fig. 2  – λpeak versus temperature, plus a linear fit on FBG_T
               -> temperature sensitivity (pm/°C) and temperature coefficient ξ.
-              Made twice: x = hotplate set-point (2a) and x = thermocouple (2b).
+              One figure per sensor (x = TEMP_SOURCE), plus a set-point version (2a).
  6. Fig. 3  – FBG_B1 "strain only": its thermal part (taken from FBG_T) is
               subtracted, then converted to microstrain with K = 1 - Pe.
 
@@ -64,11 +64,11 @@ COLORS = {"FBG_T": "#257de0", "FBG_B1": "#f47230"}
 GREYS = ["#7a7a7a", "#b3b3b3"]
 plt.rcParams.update({
     "figure.dpi": 110, "savefig.dpi": 200, "font.size": 10,
-    "axes.spines.top": False, "axes.spines.right": False,
+    "axes.spines.top": True, "axes.spines.right": True,
     "axes.edgecolor": "#888888", "axes.labelcolor": "#333333",
     "xtick.color": "#555555", "ytick.color": "#555555",
     "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.8,
-    "lines.linewidth": 1.6, "legend.frameon": False,
+    "lines.linewidth": 1.6, "legend.frameon": True,
 })
 
 
@@ -178,7 +178,7 @@ def nm_axis(a):
     a.ticklabel_format(axis="y", useOffset=False, style="plain")
 
 
-CLOCK_TICKS = FuncFormatter(lambda x, _: f"{x:.0f}\n{clock(x)}")
+CLOCK_TICKS = FuncFormatter(lambda x, _: f"{x:.0f}")
 
 
 def mark_windows_and_events(ax, label=True):
@@ -215,19 +215,18 @@ ax[2].set_title("Gratings not on the hotplate (interrogator stability)", loc="le
                 fontsize=10, color="#333333")
 ax[2].legend(loc="upper left", fontsize=8)
 ax[2].xaxis.set_major_formatter(CLOCK_TICKS)
-ax[2].set_xlabel("time since start of recording [s]  /  clock time")
+ax[2].set_xlabel("time since start of recording [s]")
 fig.tight_layout()
 fig.savefig(OUT_FOLDER / "fig1_time_series.png")
 
 # Separate figures, one per sensor, for the report template ---------------------
 LABEL_Y = {"FBG_T": (0.03, "bottom"), "FBG_B1": (0.97, "top")}   # where event labels go
 for name in SENSORS:
-    fig_s, a = plt.subplots(figsize=(10, 3.6))
+    fig_s, a = plt.subplots(figsize=(7.5, 3.4))
     a.plot(t, data[name], color=COLORS[name])
     a.set_ylabel(f"λpeak {name} [nm]")
     nm_axis(a)
-    a.set_title(f"{name}   (grey bands = averaging windows, labels = set-point °C)",
-                loc="left", fontsize=10, color="#333333", pad=14)
+    a.set_title(name, loc="left", fontsize=10, color="#333333", pad=14)
     mark_windows_and_events(a)
     y, va = LABEL_Y[name]
     for te, txt in EVENTS:
@@ -235,7 +234,7 @@ for name in SENSORS:
                    xytext=(4, 0), textcoords="offset points", fontsize=8,
                    color="#555555", va=va)
     a.xaxis.set_major_formatter(CLOCK_TICKS)
-    a.set_xlabel("time since start of recording [s]  /  clock time")
+    a.set_xlabel("time since start of recording [s]")
     fig_s.tight_layout()
     fig_s.savefig(OUT_FOLDER / f"fig1_{name}_time.png")
 
@@ -334,7 +333,31 @@ def plot_lambda_vs_T(source, filename):
 
 
 plot_lambda_vs_T("setpoint", "fig2a_lambda_vs_T_setpoint.png")
-plot_lambda_vs_T("thermocouple", "fig2b_lambda_vs_T_thermocouple.png")
+
+# Separate figures, one per sensor 
+# Uses the temperature chosen in cell 0 (TEMP_SOURCE) and its fit from cell 5.
+T = table["T"]
+for name in SENSORS:
+    fig_s, a = plt.subplots(figsize=(6, 4))
+    for phase, mk, ls, lbl in [("up", "o", "-", "heating"), ("down", "v", "--", "cooling")]:
+        m = (table["phase"] == phase) & T.notna()
+        p = table[m].assign(T=T[m]).sort_values("T")
+        a.plot(p["T"], p[f"{name} [nm]"], ls=ls, lw=1, marker=mk, ms=7, color=COLORS[name],
+               mfc=COLORS[name] if phase == "up" else "white", mew=1.6, label=lbl)
+    if name == "FBG_T":                          # fit line + values only for FBG_T
+        Tu = T[table["phase"].isin(FIT_PHASES)]
+        Tf = np.array([Tu.min() - 2, Tu.max() + 2])
+        a.plot(Tf, fit.intercept + fit.slope * Tf, color="#333333", lw=1, ls=":",
+               zorder=3, label="fit (heating)")
+        a.text(0.03, 0.97, f"fit: {sens_T:.1f} pm/°C\nξ = {xi*1e6:.2f}·10⁻⁶ /°C",
+               transform=a.transAxes, va="top", fontsize=9, color="#333333")
+    a.set_xlabel(f"temperature, {TEMP_SOURCE} [°C]")
+    a.set_ylabel(f"λpeak {name} [nm]")
+    nm_axis(a)
+    a.set_title(name, loc="left", fontsize=10, color="#333333")
+    a.legend(loc="lower right", fontsize=8)
+    fig_s.tight_layout()
+    fig_s.savefig(OUT_FOLDER / f"fig2_{name}_vs_T.png")
 
 
 # %% 7. FBG_B1 STRAIN ONLY ------------------------------------------------------
@@ -391,7 +414,7 @@ ax[1].plot(t, data["eps"], color=c)
 ax[1].axhline(0, color="#999999", lw=0.8)
 mark_windows_and_events(ax[1], label=False)      # grey = plateau windows
 ax[1].xaxis.set_major_formatter(CLOCK_TICKS)
-ax[1].set_xlabel("time since start [s]  /  clock time")
+ax[1].set_xlabel("time since start [s]")
 ax[1].set_ylabel("strain FBG_B1 [µε]")
 ax[1].set_title(f"Bending strain over time (S = {S:.3f} pm/µε)", loc="left", fontsize=10,
                 color="#333333")
@@ -408,9 +431,8 @@ fig.savefig(OUT_FOLDER / "fig3_B1_strain_only.png")
 # each cooling plateau (linear interpolation). Gap = cooling - heating.
 #   FBG_T : thermometer = thermocouple (the only independent one we have)
 #   FBG_B1: thermometer = FBG_T (the reader's same-temperature assumption)
-# Note: the thermocouple was read when the plate reached its set-point, while λ
-# is averaged over the last minute of the hold, so the pairs are not perfectly
-# simultaneous.
+# Note: the thermocouple was read at the end of each hold, so it matches the
+# λ averaging window (last 60 s of the hold).
 up, down = table["phase"] == "up", table["phase"] == "down"
 
 
