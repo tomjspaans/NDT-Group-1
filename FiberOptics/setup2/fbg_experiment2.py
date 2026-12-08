@@ -163,7 +163,7 @@ COOLDOWN_START = 1005
 # Things seen in the data that are not temperature (marked in the figures).
 B1_JUMP = 1603               # s; FBG_B1 jumped here, its later values are shifted
 EVENTS = [
-    (1018, "touched (lab sheet)"),
+    (1018, "touched"),
     (B1_JUMP, "FBG_B1 jump"),
 ]
 
