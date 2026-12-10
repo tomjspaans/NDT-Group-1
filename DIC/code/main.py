@@ -15,6 +15,9 @@ from plotter import (
     plot_vsg_sensitivity,
     plot_vsg_sensitivity_eyy,
     plot_oop_bias_consistency,
+    plot_all_levels_field_with_grid,
+    plot_single_e_error_correction,
+    plot_transverse_sg_box_only
 )
 
 
@@ -107,7 +110,7 @@ def run_pipeline(dataset_name):
         'sg_linear', 'sg_nurbs', 'full_raw', 'full_linear', 'full_nurbs',
         'eyy_sg_linear', 'eyy_full_linear',
         'corr_sg_linear', 'corr_full_linear', 'nu_eff_full_linear',
-        'e_oop_x_mean', 'e_oop_y_mean', 'dz_x_mean_mm', 'dz_y_mean_mm'
+        'e_oop_x_mean', 'e_oop_y_mean', 'dz_x_mean_mm', 'dz_y_mean_mm', 'e_error_full', 'corr_exx_full', 'corr_eyy_full','e_error_sg', 'corr_exx_sg', 'corr_eyy_sg'
     ]
     results = {k: [] for k in keys}
     num_frames = strain_x_all.shape[2]
@@ -137,6 +140,8 @@ def run_pipeline(dataset_name):
     }
 
     z_mm = 520.0
+    interp_exx_all = []
+    interp_eyy_all = []
 
     for k in range(num_frames):
         sx_k = strain_x_all[:, :, k]
@@ -146,6 +151,9 @@ def run_pipeline(dataset_name):
         interp_linear_x = interpolate_bilinear(x_sx, y_sx, sx_k, grid_x_sx, grid_y_sx)
         interp_nurbs_x  = interpolate_nurbs_bspline(x_sx, y_sx, sx_k, xq_x, yq_x, degree=3)
         interp_linear_y = interpolate_bilinear(x_sy, y_sy, sy_k, grid_x_sy, grid_y_sy)
+
+        interp_exx_all.append(interp_linear_x)
+        interp_eyy_all.append(interp_linear_y)
 
         for s in vsg_scales:
             vsg_history_x[s].append(np.nanmean(interp_linear_x[vsg_masks_x[s]]) * 1e6)
@@ -178,10 +186,24 @@ def run_pipeline(dataset_name):
         e_oop_x = exx_ref - sg_avg[k]
         e_oop_y = eyy_ref + nu * sg_avg[k]
 
-        results['e_oop_x_mean'].append(e_oop_x)
-        results['e_oop_y_mean'].append(e_oop_y)
-        results['dz_x_mean_mm'].append(-z_mm * (e_oop_x * 1e-6))
-        results['dz_y_mean_mm'].append(-z_mm * (e_oop_y * 1e-6))
+        # Single isotropic out-of-plane error (Hoult et al., 2013) on full-grid linear averages
+        e_error = (nu * exx_sg_lin + eyy_sg_lin) / (1.0 + nu)
+        # Inside the `for k in range(num_frames):` loop:
+        e_error_sg = (nu * exx_sg_lin + eyy_sg_lin) / (1.0 + nu)
+
+        results['e_error_sg'].append(e_error_sg)
+        results['corr_exx_sg'].append(exx_sg_lin - e_error_sg)
+        results['corr_eyy_sg'].append(eyy_sg_lin - e_error_sg)
+
+        results['e_oop_x_mean'].append(e_error)
+        results['e_oop_y_mean'].append(e_error)
+        results['dz_x_mean_mm'].append(-z_mm * (e_error * 1e-6))
+        results['dz_y_mean_mm'].append(-z_mm * (e_error * 1e-6))
+
+
+        results['e_error_full'].append(e_error)
+        results['corr_exx_full'].append(exx_full_lin - e_error)
+        results['corr_eyy_full'].append(eyy_full_lin - e_error)
 
         save_level_comparison_map(
             k + 1, ref_img,
@@ -198,13 +220,16 @@ def run_pipeline(dataset_name):
     print_summary_table(results, sg_up, sg_btm, sg_avg, dataset_name)
     print_consistency_checks(results, sg_up, sg_btm, sg_avg, dataset_name, vsg_scale=1.5)
 
-    plot_all_methods_comparison(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
-    plot_transverse_comparison(results, sg_avg=sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
+    # In main.py — replace the commented plotting block at the end of run_pipeline():
+    # plot_all_methods_comparison(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
+    # plot_transverse_comparison(results, sg_avg=sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
     plot_combined_oop_corrected_comparison(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
-    # plot_vsg_sensitivity(results, sg_up, sg_btm, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
+    # plot_vsg_sensitivity(results, sg_up, sg_btm, sg_avg, ref_img=ref_img, gauge_box=gauge_box, fig_dir=fig_dir, dataset_name=dataset_name)
     # plot_vsg_sensitivity_eyy(results, fig_dir=fig_dir, dataset_name=dataset_name)
-    plot_oop_bias_consistency(results, fig_dir=fig_dir, dataset_name=dataset_name)
-
+    plot_oop_bias_consistency(results, sg_avg, fig_dir=fig_dir, dataset_name=dataset_name)
+    # plot_all_levels_field_with_grid(ref_img,grid_x_sx, grid_y_sx, interp_exx_all, x_sx, y_sx, grid_x_sy, grid_y_sy, interp_eyy_all, x_sy, y_sy, gauge_box, fig_dir=fig_dir, dataset_name=dataset_name)
+    plot_transverse_sg_box_only(results, fig_dir=fig_dir, dataset_name=dataset_name)
+    plot_single_e_error_correction(results, sg_avg, fig_dir, dataset_name)
 
 if __name__ == '__main__':
     # run_pipeline("Tom_Andy")

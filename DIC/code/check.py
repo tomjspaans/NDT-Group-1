@@ -59,5 +59,5 @@ def run_quality_check(dataset_name):
 
 
 if __name__ == '__main__':
-    # run_quality_check("Tom_Andy")
-    run_quality_check("Defne_Giorgia")
+    run_quality_check("Tom_Andy")
+    # run_quality_check("Defne_Giorgia")
